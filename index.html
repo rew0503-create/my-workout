@@ -178,7 +178,7 @@
   <div id="loadingText">구글 시트와 동기화 중...</div>
 </div>
 
-<!-- 최초 1회 서버 연결 모달 (기기에만 저장되어 GitHub 공개 저장소 보안 유지) -->
+<!-- 최초 1회 서버 연결 모달 -->
 <div id="connectModal" class="modal-backdrop">
   <div class="modal">
     <div class="card-title" style="margin-bottom:6px;">구글 시트 연결 설정</div>
@@ -412,7 +412,6 @@
   const DRAFT_KEY = 'workout_draft_v1';
   const API_CFG_KEY = 'workout_api_config_v1';
 
-  // 표준 Wake Lock (음악 재생에 전혀 영향을 주지 않음) & Web Audio
   let wakeLockObj = null;
   let sharedAudioCtx = null;
 
@@ -499,7 +498,6 @@
       });
       updateWakeBadge('on');
     } catch (e) {
-      // 아이폰 저전력 모드일 때 OS가 차단할 수 있음
       updateWakeBadge('idle');
     }
   }
@@ -542,7 +540,6 @@
     }
   }
 
-  // 운동 탭 터치 및 다른 앱(음악 앱 등) 다녀올 때 자동으로 화면유지 재획득
   document.getElementById('tab-workout').addEventListener('pointerdown', prepareAudioAndWakeLock);
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') {
@@ -626,6 +623,16 @@
       }
 
       const sets = [];
+
+      // 바벨 스쿼트와 데드리프트에만 웜업 세트(W) 자동 추가
+      if (ex.name === '바벨 스쿼트') {
+        sets.push({ isWarmup: true, weight: 20, reps: 5, rir: '', done: false });
+        sets.push({ isWarmup: true, weight: 20, reps: 5, rir: '', done: false });
+      } else if (ex.name === '데드리프트') {
+        const warmupWeight = defaultWeight >= 50 ? 40 : 20;
+        sets.push({ isWarmup: true, weight: warmupWeight, reps: 5, rir: '', done: false });
+      }
+
       for (let i = 0; i < targetSets; i++) {
         sets.push({ isWarmup: false, weight: defaultWeight, reps: ex.reps || 5, rir: '', done: false });
       }
@@ -798,9 +805,18 @@
   }
   function addExerciseToWorkout() {
     const name = document.getElementById('addExerciseSelect').value;
+    const sets = [];
+    if (name === '바벨 스쿼트') {
+      sets.push({ isWarmup: true, weight: 20, reps: 5, rir: '', done: false });
+      sets.push({ isWarmup: true, weight: 20, reps: 5, rir: '', done: false });
+    } else if (name === '데드리프트') {
+      sets.push({ isWarmup: true, weight: 40, reps: 5, rir: '', done: false });
+    }
+    sets.push({ isWarmup: false, weight: 20, reps: 10, rir: '', done: false });
+
     currentWorkout.exercises.push({
       name: name, memo: '',
-      sets: [{ isWarmup: false, weight: 20, reps: 10, rir: '', done: false }]
+      sets: sets
     });
     saveDraft();
     renderWorkout();
